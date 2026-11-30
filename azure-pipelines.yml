@@ -1,0 +1,19 @@
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: "3.12"
+  - script: |
+      python -m pip install --upgrade pip
+      pip install -r requirements.txt
+      ruff check src tests
+      pytest -q
+    displayName: Test and lint
+  - script: docker compose config
+    displayName: Validate Docker Compose

@@ -1,0 +1,12 @@
+[project]
+name = "insurance-mlops"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+description = "MLOps pipeline for insurance charge prediction"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
