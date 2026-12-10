@@ -1,3 +1,5 @@
+"""Génération d'un rapport Evidently pour surveiller la dérive des données."""
+
 import json
 
 import pandas as pd
@@ -8,6 +10,7 @@ from .config import REFERENCE_PATH
 
 
 def generate_drift_report(current: pd.DataFrame) -> dict:
+    """Compare les observations actuelles aux données de référence entraînées."""
     if not REFERENCE_PATH.exists():
         raise RuntimeError("Reference data missing. Train the model first.")
     reference = pd.read_parquet(REFERENCE_PATH)

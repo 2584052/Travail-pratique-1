@@ -13,3 +13,37 @@ scrape_configs:
   - job_name: fastapi
     static_configs:
       - targets: ["api:8000"]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
+
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  - job_name: cadvisor
+    static_configs:
+      - targets: ["cadvisor:8080"]
+
+  - job_name: tooling-http
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - http://api:8000/health
+          - http://mlflow:5000
+          - http://prometheus:9090/-/healthy
+          - http://grafana:3000/api/health
+          - http://alertmanager:9093/-/healthy
+          - http://elasticsearch:9200
+          - http://kibana:5601/api/status
+          - http://airflow-webserver:8080/health
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox-exporter:9115

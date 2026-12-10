@@ -4,7 +4,10 @@ services:
     ports: ["8000:8000"]
     environment:
       MLFLOW_TRACKING_URI: http://mlflow:5000
-    depends_on: [mlflow]
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_INDEX: insurance-api-logs
+      ELASTICSEARCH_LOGS_ENABLED: "true"
+    depends_on: [mlflow, elasticsearch]
     volumes:
       - ./models:/app/models
       - ./artifacts:/app/artifacts
@@ -21,8 +24,38 @@ services:
     volumes:
       - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./infrastructure/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./infrastructure/prometheus/blackbox.yml:/etc/prometheus/blackbox.yml:ro
     ports: ["9090:9090"]
-    depends_on: [api]
+    depends_on: [api, blackbox-exporter, node-exporter, cadvisor]
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/host/rootfs
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/host/rootfs:ro
+    ports: ["9100:9100"]
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    ports: ["8085:8080"]
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    command: --config.file=/etc/blackbox/blackbox.yml
+    volumes:
+      - ./infrastructure/prometheus/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    ports: ["9115:9115"]
 
   alertmanager:
     image: prom/alertmanager:v0.27.0
@@ -58,27 +91,30 @@ services:
   airflow-webserver:
     image: apache/airflow:2.10.4-python3.12
     environment:
-      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
       _AIRFLOW_WWW_USER_CREATE: 'true'
       _AIRFLOW_WWW_USER_USERNAME: airflow
       _AIRFLOW_WWW_USER_PASSWORD: airflow
     command: bash -c "airflow db migrate && airflow users create --username airflow --password airflow --firstname Air --lastname Flow --role Admin --email airflow@example.com || true; airflow webserver"
-    ports: ["8080:8080"]
+    ports: ["8081:8080"]
     volumes:
       - ./infrastructure/airflow/dags:/opt/airflow/dags
+      - airflow-db:/opt/airflow
 
   airflow-scheduler:
     image: apache/airflow:2.10.4-python3.12
     environment:
-      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/airflow.db
-    command: scheduler
+    command: bash -c "airflow db migrate && airflow scheduler"
     volumes:
       - ./infrastructure/airflow/dags:/opt/airflow/dags
+      - airflow-db:/opt/airflow
 
 volumes:
   mlflow-data:
   elasticsearch-data:
+  airflow-db:
