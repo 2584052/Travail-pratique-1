@@ -1,6 +1,15 @@
 groups:
   - name: ml-api
     rules:
+      - alert: APIDown
+        expr: up{job="fastapi"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "FastAPI is unavailable"
+          description: "The insurance prediction API has not responded to Prometheus for more than 1 minute."
+
       - alert: APIHighLatency
         expr: histogram_quantile(0.95, rate(prediction_latency_seconds_bucket[5m])) > 1
         for: 5m
@@ -8,3 +17,62 @@ groups:
           severity: warning
         annotations:
           summary: "P95 prediction latency exceeds 1 second"
+
+      - alert: APIHighErrorRate
+        expr: 100 * sum(rate(http_requests_total{status_code=~"5.."}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 0.0001) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "FastAPI 5xx error rate exceeds 5 percent"
+
+      - alert: DataDriftDetected
+        expr: drift_dataset_detected == 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dataset drift was detected"
+
+  - name: infrastructure
+    rules:
+      - alert: ToolingServiceDown
+        expr: probe_success == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "A monitored tool is unavailable"
+          description: "The HTTP probe for {{ $labels.instance }} is failing."
+
+      - alert: HostHighCPU
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host CPU usage exceeds 85 percent"
+
+      - alert: HostLowMemory
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host memory usage exceeds 90 percent"
+
+      - alert: HostLowDiskSpace
+        expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"}) * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Host disk usage exceeds 85 percent"
+
+      - alert: ContainerRestarting
+        expr: increase(container_restarts_total[15m]) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A Docker container restarted more than twice"

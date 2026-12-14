@@ -1,0 +1,21 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "panels": [
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"percent"},"overrides":[]},"gridPos":{"h":8,"w":8,"x":0,"y":0},"id":1,"title":"Host CPU Usage","type":"timeseries","targets":[{"expr":"100-(avg by (instance)(rate(node_cpu_seconds_total{mode=\"idle\"}[5m]))*100)","legendFormat":"CPU {{instance}}","refId":"A"}]},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"percent"},"overrides":[]},"gridPos":{"h":8,"w":8,"x":8,"y":0},"id":2,"title":"Host Memory Usage","type":"timeseries","targets":[{"expr":"(1-node_memory_MemAvailable_bytes/node_memory_MemTotal_bytes)*100","legendFormat":"Memory {{instance}}","refId":"A"}]},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"percent"},"overrides":[]},"gridPos":{"h":8,"w":8,"x":16,"y":0},"id":3,"title":"Host Disk Usage","type":"timeseries","targets":[{"expr":"(1-node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay\"}/node_filesystem_size_bytes{fstype!~\"tmpfs|overlay\"})*100","legendFormat":"{{mountpoint}}","refId":"A"}]},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"percent"},"overrides":[]},"gridPos":{"h":8,"w":12,"x":0,"y":8},"id":4,"title":"Container CPU Usage","type":"timeseries","targets":[{"expr":"sum by (name)(rate(container_cpu_usage_seconds_total{name!~\"\"}[5m])*100)","legendFormat":"{{name}}","refId":"A"}]},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"bytes"},"overrides":[]},"gridPos":{"h":8,"w":12,"x":12,"y":8},"id":5,"title":"Container Memory Usage","type":"timeseries","targets":[{"expr":"container_memory_usage_bytes{name!~\"\"}","legendFormat":"{{name}}","refId":"A"}]},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"none"},"overrides":[]},"gridPos":{"h":8,"w":8,"x":0,"y":16},"id":6,"title":"Container Restarts (15m)","type":"timeseries","targets":[{"expr":"increase(container_restarts_total[15m])","legendFormat":"{{name}}","refId":"A"}]},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"binBps"},"overrides":[]},"gridPos":{"h":8,"w":8,"x":8,"y":16},"id":7,"title":"Container Network Receive","type":"timeseries","targets":[{"expr":"sum by (name)(rate(container_network_receive_bytes_total{name!~\"\"}[5m]))","legendFormat":"{{name}} RX","refId":"A"}]},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"binBps"},"overrides":[]},"gridPos":{"h":8,"w":8,"x":16,"y":16},"id":8,"title":"Container Network Transmit","type":"timeseries","targets":[{"expr":"sum by (name)(rate(container_network_transmit_bytes_total{name!~\"\"}[5m]))","legendFormat":"{{name}} TX","refId":"A"}]}
+  ],
+  "refresh":"10s",
+  "schemaVersion":39,
+  "tags":["mlops","infrastructure","docker","node-exporter","cadvisor"],
+  "time":{"from":"now-6h","to":"now"},
+  "title":"Infrastructure Monitoring",
+  "uid":"infrastructure-monitoring",
+  "version":1
+}
